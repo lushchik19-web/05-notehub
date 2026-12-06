@@ -1,16 +1,15 @@
 import { useDebouncedCallback } from "use-debounce";
 
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
-import { fetchNotes, deleteNote, createNote } from "../../services/noteService";
+import { fetchNotes } from "../../services/noteService";
 
 import { NoteList } from "../NoteList/NoteList";
 import { Modal } from "../Modal/Modal";
 import { SearchBox } from "../SearchBox/SearchBox";
 import { Pagination } from "../Pagination/Pagination";
-
-import type { NoteFormValues } from "../NoteForm/NoteForm";
+import { NoteForm } from "../NoteForm/NoteForm";
 
 import css from "./App.module.css";
 
@@ -24,8 +23,6 @@ function App() {
     setCurrentPage(1);
   }, 1500);
 
-  const queryClient = useQueryClient();
-
   const { data, error, isLoading, isError } = useQuery({
     queryKey: ["notes", currentPage, searchQuery],
     queryFn: () =>
@@ -34,30 +31,8 @@ function App() {
         perPage: 12,
         search: searchQuery,
       }),
+    placeholderData: keepPreviousData,
   });
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-      setIsModalOpen(false);
-    },
-  });
-
-  const onDelete = (id: string) => {
-    deleteMutation.mutate(id);
-  };
-
-  const onCreate = (values: NoteFormValues) => {
-    createMutation.mutate(values);
-  };
 
   return (
     <div className={css.app}>
@@ -80,11 +55,13 @@ function App() {
       <main>
         {isLoading && <p>Loading...</p>}
         {isError && <p>Error: {error?.message}</p>}
-        <NoteList notes={data?.notes ?? []} onDelete={onDelete} />
+        <NoteList notes={data?.notes ?? []} />
       </main>
 
       {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)} onSubmit={onCreate} />
+        <Modal onClose={() => setIsModalOpen(false)}>
+          <NoteForm onClose={() => setIsModalOpen(false)} />
+        </Modal>
       )}
     </div>
   );

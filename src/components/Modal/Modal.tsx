@@ -1,29 +1,27 @@
 import { createPortal } from "react-dom";
-import css from "../Modal/Modal.module.css";
-
-import { NoteForm } from "../NoteForm/NoteForm";
-
 import { useEffect } from "react";
 
-import type { NoteFormValues } from "../NoteForm/NoteForm.tsx";
+import css from "./Modal.module.css";
 
 interface ModalProps {
   onClose: () => void;
-  onSubmit: (value: NoteFormValues) => void;
+  children: React.ReactNode;
 }
 
-export function Modal({ onClose, onSubmit }: ModalProps) {
+export function Modal({ onClose, children }: ModalProps) {
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
         onClose();
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
+    document.body.style.overflow = "hidden";
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
     };
   }, [onClose]);
 
@@ -35,7 +33,7 @@ export function Modal({ onClose, onSubmit }: ModalProps) {
       aria-modal="true"
     >
       <div onClick={(event) => event.stopPropagation()} className={css.modal}>
-        <NoteForm onSubmit={onSubmit} onClose={onClose} />
+        {children}
       </div>
     </div>,
     document.body,

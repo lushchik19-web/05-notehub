@@ -1,5 +1,8 @@
 import * as Yup from "yup";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createNote } from "../../services/noteService";
+
 import { Formik, Form, Field, ErrorMessage } from "formik";
 
 import type { NoteTag } from "../../types/note";
@@ -23,11 +26,20 @@ export interface NoteFormValues {
 }
 
 interface NoteFormProps {
-  onSubmit: (values: NoteFormValues) => void;
   onClose: () => void;
 }
 
-export function NoteForm({ onSubmit, onClose }: NoteFormProps) {
+export function NoteForm({ onClose }: NoteFormProps) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: createNote,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      onClose();
+    },
+  });
+
   return (
     <Formik<NoteFormValues>
       initialValues={{
@@ -36,7 +48,9 @@ export function NoteForm({ onSubmit, onClose }: NoteFormProps) {
         tag: "Todo",
       }}
       validationSchema={validationSchema}
-      onSubmit={onSubmit}
+      onSubmit={(values) => {
+        mutation.mutate(values);
+      }}
     >
       <Form className={css.form}>
         <div className={css.formGroup}>
